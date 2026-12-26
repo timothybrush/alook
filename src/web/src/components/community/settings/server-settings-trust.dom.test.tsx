@@ -26,9 +26,7 @@ const mockPrefsState = {
   data: {
     serverId: "srv_1",
     allowBotInPrivateWithoutOwner: true,
-    unattendedPrivateChannels: [
-      { channelId: "ch_secret", channelName: "ops-room", bots: [{ id: "u_bot", name: "HelperBot" }] },
-    ],
+    unattendedPrivateChannels: [],
   },
   isLoading: false,
   isError: false,
@@ -42,6 +40,11 @@ vi.mock("@/hooks/community/use-server-preferences", () => ({
   useUpdateServerMyPreferences: () => ({
     mutate: mockUpdatePrefsMutate,
     isPending: false,
+  }),
+  useServerPrivacyMutation: () => ({
+    updateServerPrivacy: mockUpdatePrefsMutate,
+    isServerPending: () => false,
+    pendingServerIds: new Set<string>(),
   }),
 }))
 
@@ -88,9 +91,7 @@ describe("ServerSettings Trust, Bot Privacy, and Read-only controls", () => {
     mockPrefsState.data = {
       serverId: "srv_1",
       allowBotInPrivateWithoutOwner: true,
-      unattendedPrivateChannels: [
-        { channelId: "ch_secret", channelName: "ops-room", bots: [{ id: "u_bot", name: "HelperBot" }] },
-      ],
+      unattendedPrivateChannels: [],
     }
   })
 
@@ -207,7 +208,7 @@ describe("ServerSettings Trust, Bot Privacy, and Read-only controls", () => {
     expect(memberView.getByTestId(tid.settingsTab("bot-privacy"))).toBeInTheDocument()
   })
 
-  it("offers Use server default in Server Settings Notifications and confirms Bot privacy auto-join when unattended channels exist", async () => {
+  it("offers Use server default in Server Settings Notifications and toggles Bot privacy directly", async () => {
     const user = setupUser()
     const onSetLevel = vi.fn()
     const wrapper = makeWrapper()
@@ -246,15 +247,10 @@ describe("ServerSettings Trust, Bot Privacy, and Read-only controls", () => {
     const privacySwitch = view.getByTestId(tid.serverBotPrivacySwitch)
     await user.click(privacySwitch)
 
-    expect(view.getByText(/Join private channels with your bots/i)).toBeInTheDocument()
-    expect(view.getByText(/#ops-room \(HelperBot\)/)).toBeInTheDocument()
-    expect(mockUpdatePrefsMutate).not.toHaveBeenCalled()
-
-    await user.click(view.getByRole("button", { name: /Turn off & join channels/i }))
-    expect(mockUpdatePrefsMutate).toHaveBeenCalledWith(
-      { serverId: "srv_1", allowBotInPrivateWithoutOwner: false },
-      expect.any(Object),
-    )
+    expect(mockUpdatePrefsMutate).toHaveBeenCalledWith({
+      serverId: "srv_1",
+      allowBotInPrivateWithoutOwner: false,
+    })
   })
 
   it("toggles read-only posting policy inside Edit channel only for admins and renders read-only badge and banner", async () => {

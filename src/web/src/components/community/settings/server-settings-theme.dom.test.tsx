@@ -57,6 +57,11 @@ vi.mock("@/hooks/community/use-server-preferences", () => ({
     refetch: vi.fn(),
   }),
   useUpdateServerMyPreferences: () => ({ mutate: vi.fn(), isPending: false }),
+  useServerPrivacyMutation: () => ({
+    updateServerPrivacy: vi.fn(),
+    isServerPending: () => false,
+    pendingServerIds: new Set<string>(),
+  }),
 }))
 
 function SettingsHarness({
